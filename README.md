@@ -17,4 +17,8 @@
    打开右上角开发者模式，点击加载已解压的扩展程序，选择你的这个主文件夹。  
    打开 Twitter，随便点开一条推文。你的插件就会开始在后台默默工作了！
 4. 如果想确认该插件是否工作，可以打开 Chrome 的 Developer Tool, 切换到 Console 标签页，就可以看到它的屏蔽记录了！
-5. 如果想更新的话，点击插件管理页面中 “Twitter 垃圾清理助手” 右下的小圆圈更新即可。
+   <img width="492" height="567" alt="twitter_garbage_blocker_console" src="https://github.com/user-attachments/assets/5b5b4276-87a8-4199-beb7-dce4deeb9e81" />
+
+6. 如果想更新的话，点击插件管理页面中 “Twitter 垃圾清理助手” 右下的小圆圈更新即可。
+   <img width="409" height="258" alt="update_extension" src="https://github.com/user-attachments/assets/96c98921-21f1-4d03-8ca7-ba0adbdec235" />
+
