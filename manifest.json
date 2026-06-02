@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Twitter 垃圾清理助手",
-  "version": "1.0",
+  "version": "1.1",
   "description": "自动识别并调用 Twitter 垃圾回复的屏蔽功能",
   "icons": {
     "128": "icon.png"
