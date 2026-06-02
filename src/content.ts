@@ -39,13 +39,17 @@ function isVisualPollution(text: string): boolean {
   return false;
 }
 
-// 3. 核心屏蔽函数：模拟人工点击
+// ==========================================
+// 3. 核心屏蔽函数：稳健服务器级拉黑版
+// ==========================================
 async function performBlock(tweetElement: HTMLElement) {
   const caretBtn = tweetElement.querySelector('[data-testid="caret"]') as HTMLElement;
   if (!caretBtn) return;
 
+  // 1. 点开下拉菜单
   caretBtn.click();
-  await new Promise(resolve => setTimeout(resolve, 200));
+  // 给 X 的 React 前端 150ms 时间把菜单渲染出来，不能再快了
+  await new Promise(resolve => setTimeout(resolve, 150)); 
 
   const menuItems = document.querySelectorAll('[data-testid="Dropdown"] [role="menuitem"]');
   let blockBtn: HTMLElement | null = null;
@@ -58,52 +62,63 @@ async function performBlock(tweetElement: HTMLElement) {
   });
 
   if (blockBtn) {
+    // 2. 点击菜单里的“屏蔽 @xxx”
     (blockBtn as HTMLElement).click();
-    await new Promise(resolve => setTimeout(resolve, 200));
+    
+    // 3. 强力轮询：给弹窗 150ms 渲染时间，然后死等那个红色的确认按钮
+    await new Promise(resolve => setTimeout(resolve, 150));
 
-    const confirmBtn = document.querySelector('[data-testid="confirmationSheetConfirm"]') as HTMLElement;
+    // 全网页暴力搜索，管它在哪个阴暗的 Portal 层，只要字是对的就揪出来
+    let confirmBtn: HTMLElement | null = null;
+    const allButtons = document.querySelectorAll('button, [role="button"]');
+    allButtons.forEach((btn) => {
+      const text = btn.textContent || "";
+      if (text.trim() === "屏蔽" || text.trim() === "Block") {
+        confirmBtn = btn as HTMLElement;
+      }
+    });
+
     if (confirmBtn) {
-      confirmBtn.click();
-      console.log("【助手】成功自动屏蔽了一个垃圾账号！");
+      // 4. 真正给服务器发送 Block 请求的关键一脚！
+      (confirmBtn as HTMLElement).click();
+      console.log("【助手】服务器端拉黑成功，垃圾已彻底清除！");
+    } else {
+      // 如果因为卡顿错过了，尝试点一下键盘 Esc 键或者再次点箭头，把卡住的弹窗关掉，防止死锁
+      caretBtn.click();
     }
   } else {
-    caretBtn.click();
+    caretBtn.click(); // 没找到菜单就关掉
   }
 }
 
 // ==========================================
-// 新增：防风控安全排队系统
+// 防风控安全排队系统（速度微调平衡版）
 // ==========================================
-const blockQueue: HTMLElement[] = []; // 屏蔽等待队列
-let isProcessingQueue = false;         // 锁，确保同一时间只有一个拉黑任务在走流程
+const blockQueue: HTMLElement[] = []; 
+let isProcessingQueue = false;         
 
-// 消费者：严格控制手速，每隔 3.5 秒才真正屏蔽一个
 async function processBlockQueue() {
   if (isProcessingQueue || blockQueue.length === 0) return;
 
   isProcessingQueue = true;
 
   while (blockQueue.length > 0) {
-    const nextTweet = blockQueue.shift(); // 像排队一样取出一个
+    const nextTweet = blockQueue.shift(); 
     if (nextTweet) {
       try {
-        // 执行原本的 performBlock（里面包含点击菜单、确认屏蔽的逻辑）
         await performBlock(nextTweet);
-        console.log(`【安全卫士】已安全屏蔽 1 个账号。剩余排队任务: ${blockQueue.length} 个`);
       } catch (e) {
-        console.error("【安全卫士】屏蔽执行失败:", e);
+        console.error("【安全卫士】执行异常:", e);
       }
 
-      // 🚨 核心防封防线：屏蔽完一个后，强制让插件在后台“闭眼休息” 3 到 5 秒
-      // 模拟人类看完下一条推特的正常时间差，彻底晃过 X 的自动化风控
-      const randomDelay = 500 + Math.random() * 2000;
-      await new Promise(resolve => setTimeout(resolve, randomDelay));
+      // 🚨 黄金平衡参数：屏蔽完一个后，稳稳地等待 400 毫秒
+      // 既能让弹窗像幻影一样啪啪啪快速闪过自动关闭，又能确保异步网络请求安全发给 Twitter 服务器
+      await new Promise(resolve => setTimeout(resolve, 400));
     }
   }
 
   isProcessingQueue = false;
 }
-
 
 // ==========================================
 // 4. 立体防御版扫描函数（融合用户属性与文本内容）
