@@ -12,7 +12,7 @@ const jsCode = fs.readFileSync(jsPath, 'utf8');
 const getMatchBadRules = (): Function => {
   // 利用 new Function 构造一个沙箱环境，执行这段代码并返回该函数
   // 这样就能在完全不污染生产环境代码的前提下，精准测到里面的私有函数
-  const sandbox = new Function(`${jsCode}; return matchBadRules;`);
+  const sandbox = new Function(`${jsCode}; return window.matchBadRules;`);
   return sandbox();
 };
 const getIsVisualPollution = (): Function => {

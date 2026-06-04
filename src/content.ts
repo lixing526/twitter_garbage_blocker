@@ -163,7 +163,7 @@ function scanTweets() {
     const userNameText = userNameElement ? userNameElement.textContent || "" : "";
 
     // 额外安全网：把用户名周围所有能抓到的文本（比如有些人在名字后面加的狗头后缀）都揉进来
-    const userCombinedInfo = userNameElement ? (userNameElement as HTMLElement).innerText : "";
+    const userCombinedInfo = userNameElement ? ((userNameElement as HTMLElement).innerText || "") : "";
 
     // B. 抓取推文内容
     const tweetTextElement = tweetElement.querySelector('[data-testid="tweetText"]');
@@ -201,9 +201,14 @@ function scanTweets() {
 
 // 5. 监听 Twitter 页面滚动
 const observer = new MutationObserver(() => {
-  scanTweets();
+  // 只在进入推文主页后扫描
+  if (window.location.href.includes('/status/')) {
+    scanTweets();
+  }
 });
 
 // 启动监听
 observer.observe(document.body, { childList: true, subtree: true });
 console.log("【助手】Twitter 垃圾清理助手已启动（已支持账号关键字过滤）...");
+
+(window as any).matchBadRules = matchBadRules;
