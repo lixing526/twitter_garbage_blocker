@@ -1,1 +1,5 @@
 dist/
+node_modules/
+icon.svg
+*.zip
+package-lock.json

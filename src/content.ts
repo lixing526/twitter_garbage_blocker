@@ -39,6 +39,33 @@ function isVisualPollution(text: string): boolean {
   return false;
 }
 
+/**
+ * 💡 新增封装：立体敏感词雷达核心算法
+ * @param fullAuditText 拼接后的待审查全文本 (用户昵称 + 账号 + 推文)
+ * @param tweetText 纯推文内容（用来做正则的字数限制判定）
+ * @returns 如果命中，返回匹配到的规则名称或正则字符串；没命中则返回 null
+ */
+function matchBadRules(fullAuditText: string, tweetText: string): string | null {
+  for (const rule of BAD_RULES) {
+    if (typeof rule === "string") {
+      // 1. 普通字符串直接包含判断
+      if (fullAuditText.includes(rule)) {
+        return rule;
+      }
+    } else if (rule instanceof RegExp) {
+      // 2. 正则表达式判断
+      if (rule.test(fullAuditText)) {
+        // 结合短句限制：推文内容字数 <= 30 时引爆
+        const visualLength = Array.from(tweetText).length;
+        if (visualLength <= 30) {
+          return rule.toString();
+        }
+      }
+    }
+  }
+  return null; // 干净安全，未命中
+}
+
 // ==========================================
 // 3. 核心屏蔽函数：稳健服务器级拉黑版
 // ==========================================
@@ -150,33 +177,10 @@ function scanTweets() {
 
     // D. 【核心升级】立体敏感词审查
     // 拼接用户全称、账号和推文内容，交由雷达扫描
-    let hasBadWord = false;
-    let matchedRuleName = "";
     const fullAuditText = `${userCombinedInfo} || ${userNameText} || ${tweetText}`;
-    for (const rule of BAD_RULES) {
-      if (typeof rule === "string") {
-        // A. 如果是普通字符串，直接包含判断
-        if (fullAuditText.includes(rule)) {
-          hasBadWord = true;
-          matchedRuleName = rule;
-          break;
-        }
-      } else if (rule instanceof RegExp) {
-        // B. 如果是正则表达式【核心换脑处】
-        // 1. 先用正则探测文本是否命中特征
-        if (rule.test(fullAuditText)) {
-          // 2. 结合你的“短句限制”：为了防止误杀正常长文，只有在推文总字数极短（比如 <= 30 字）时才引爆拦截
-          // 这里推文长度我们看纯推文内容（tweetText）即可
-          const visualLength = Array.from(tweetText).length;
+    const matchedRuleName = matchBadRules(fullAuditText, tweetText);
+    const hasBadWord = matchedRuleName !== null;
 
-          if (visualLength <= 30) {
-            hasBadWord = true;
-            matchedRuleName = rule.toString(); // 记录是哪个正则抓到的
-            break;
-          }
-        }
-      }
-    }
     // E. 视觉排版污染审查
     const hasVisualPollution = isReplyContext && isVisualPollution(tweetText);
 

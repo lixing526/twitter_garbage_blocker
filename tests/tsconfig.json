@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json", 
+  "compilerOptions": {
+    "moduleResolution": "node",  // 局部重写：测试跑在 Node 端，解析模式切换为 node
+    "types": ["node"]            // 局部重写：定向为测试注入 Node 的 fs, path 核心能力
+  },
+  "include": ["**/*"]            // 彻底覆盖：只管辖当前 tests 目录下的所有测试文件
+}
